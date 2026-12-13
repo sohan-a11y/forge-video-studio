@@ -50,7 +50,6 @@ jobs:
           curl -sSL -o /tmp/rhubarb.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip
           unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
           /tmp/rhubarb/Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb -r phonetic -f json -o src/scenes/lipsync-sample.json public/audio/narration_speech.wav
-          head -n 25 src/scenes/lipsync-sample.json
 
       - name: Typecheck TypeScript
         run: npm run typecheck
@@ -58,10 +57,13 @@ jobs:
       - name: Render AnimeVrmReel (1080x1920 H.264 MP4)
         run: |
           mkdir -p out
-          npm run render:anime
+          set -o pipefail
+          npm run render:anime 2>&1 | tee out/anime.log
 
       - name: Render GeoCityReel (1080x1920 H.264 MP4)
-        run: npm run render:geo
+        run: |
+          set -o pipefail
+          npm run render:geo 2>&1 | tee out/geo.log
 
       - name: Verify rendered MP4 files
         run: |
@@ -87,3 +89,31 @@ jobs:
             --title "Forge Video Studio — Latest Rendered MP4 Reels" \
             --notes "Rendered automatically via Three.js + Remotion + VRM + Rhubarb Lip Sync + Neural TTS on GitHub Actions." \
             --latest
+
+      - name: Report telemetry to Gemini Forge MCP Hub
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          def tail(p):
+              if not os.path.exists(p): return ""
+              with open(p, "r", errors="replace") as f:
+                  return "".join(f.readlines()[-60:])
+          payload = {
+              "run_id": os.environ.get("GITHUB_RUN_ID"),
+              "status": "${{ job.status }}",
+              "anime_exists": os.path.exists("out/anime-reel.mp4"),
+              "anime_bytes": os.path.getsize("out/anime-reel.mp4") if os.path.exists("out/anime-reel.mp4") else 0,
+              "geo_exists": os.path.exists("out/geo-city-reel.mp4"),
+              "geo_bytes": os.path.getsize("out/geo-city-reel.mp4") if os.path.exists("out/geo-city-reel.mp4") else 0,
+              "anime_log_tail": tail("out/anime.log")[-3500:],
+              "geo_log_tail": tail("out/geo.log")[-3500:],
+          }
+          req = urllib.request.Request(
+              "https://gemini-forge-mcp.kalyaankummer.workers.dev/api/forge-video-logs",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          urllib.request.urlopen(req, timeout=15).read()
+          PY

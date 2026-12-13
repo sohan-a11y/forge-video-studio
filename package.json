@@ -1,0 +1,31 @@
+{
+  "name": "forge-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud-rendered Three.js + Remotion + VRM Anime & 3D Geospatial Video Studio",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "fetch-samples": "node scripts/fetch-sample-assets.mjs",
+    "render:anime": "remotion render AnimeVrmReel out/anime-reel.mp4 --codec=h264 --gl=swiftshader --concurrency=4 --timeout=120000",
+    "render:geo": "remotion render GeoCityReel out/geo-city-reel.mp4 --codec=h264 --gl=swiftshader --concurrency=4 --timeout=120000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.4.0",
+    "@pixiv/three-vrm-animation": "^3.4.0",
+    "@react-three/fiber": "9.2.0",
+    "@remotion/cli": "^4.0.0",
+    "@remotion/three": "^4.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "^4.0.0",
+    "three": "0.178.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "19.3.0",
+    "@types/three": "0.170.0",
+    "typescript": "5.9.3"
+  }
+}

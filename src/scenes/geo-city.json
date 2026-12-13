@@ -1,0 +1,125 @@
+{
+  "title": "How Tokyo's Deepest Rail Corridor Cuts Through Solid Bedrock",
+  "kicker": "URBAN INFRASTRUCTURE · 3D DATA",
+  "dataCredit": "Inspired by Project PLATEAU / OSM / GSI Elevation",
+  "audioFile": "audio/geo-narration.wav",
+  "shots": [
+    {
+      "id": "geo-1",
+      "startFrame": 0,
+      "endFrame": 120,
+      "camFrom": [16.5, 15.5, 18.5],
+      "camTo": [9.5, 11.2, 12.2],
+      "lookFrom": [0.0, 1.8, 0.0],
+      "lookTo": [0.0, 2.0, -1.0],
+      "fov": 40
+    },
+    {
+      "id": "geo-2",
+      "startFrame": 120,
+      "endFrame": 240,
+      "camFrom": [9.5, 11.2, 12.2],
+      "camTo": [-10.5, 9.8, 11.2],
+      "lookFrom": [0.0, 2.0, -1.0],
+      "lookTo": [1.5, 2.2, 2.0],
+      "fov": 38
+    },
+    {
+      "id": "geo-3",
+      "startFrame": 240,
+      "endFrame": 360,
+      "camFrom": [-10.5, 9.8, 11.2],
+      "camTo": [0.8, 18.5, 15.5],
+      "lookFrom": [1.5, 2.2, 2.0],
+      "lookTo": [0.0, 0.8, 0.0],
+      "fov": 44
+    }
+  ],
+  "stations": [
+    {
+      "id": "st-1",
+      "name": "Shibuya Valley Hub",
+      "sublabel": "ELEV +15m · 3.1M daily",
+      "position": [-2.3, 0.2, -6.2],
+      "appearFrame": 18,
+      "accentColor": "#38bdf8"
+    },
+    {
+      "id": "st-2",
+      "name": "Central Transfer Node",
+      "sublabel": "ELEV +28m · 4 Interchanges",
+      "position": [0.3, 0.2, 0.4],
+      "appearFrame": 105,
+      "accentColor": "#f59e0b"
+    },
+    {
+      "id": "st-3",
+      "name": "East Skyline Terminal",
+      "sublabel": "ELEV +34m · Express Loop",
+      "position": [3.0, 0.2, 7.6],
+      "appearFrame": 190,
+      "accentColor": "#c084fc"
+    }
+  ],
+  "routes": [
+    {
+      "id": "main-line",
+      "name": "Primary Express Line",
+      "color": "#38bdf8",
+      "startFrame": 12,
+      "endFrame": 185,
+      "points": [
+        [-4.6, 0.4, -12.5],
+        [-2.3, 0.4, -6.2],
+        [0.3, 0.4, 0.4],
+        [3.0, 0.4, 7.6],
+        [5.0, 0.4, 13.5]
+      ]
+    },
+    {
+      "id": "cross-line",
+      "name": "Crosstown Tunnel",
+      "color": "#f59e0b",
+      "startFrame": 95,
+      "endFrame": 270,
+      "points": [
+        [-12.5, 0.4, 4.1],
+        [-5.6, 0.4, 2.1],
+        [0.3, 0.4, 0.4],
+        [6.5, 0.4, -1.4],
+        [13.0, 0.4, -3.2]
+      ]
+    }
+  ],
+  "photos": [
+    {
+      "id": "photo-1",
+      "title": "Shibuya Basin Cross-Section",
+      "caption": "Four underground transit tiers carved straight beneath the valley floor.",
+      "credit": "Topographic Elevation Profile · 3D Cutaway",
+      "imageFile": "photos/city-card-1.png",
+      "startFrame": 122,
+      "endFrame": 236
+    }
+  ],
+  "captions": [
+    {
+      "startFrame": 8,
+      "endFrame": 116,
+      "text": "Shibuya sits inside a natural basin ringed by steep Tokyo plateaus.",
+      "highlightWord": "Shibuya"
+    },
+    {
+      "startFrame": 122,
+      "endFrame": 236,
+      "text": "Glowing Three.js corridors trace high-speed underground rail lines.",
+      "highlightWord": "Three.js"
+    },
+    {
+      "startFrame": 242,
+      "endFrame": 352,
+      "text": "Rendered frame-by-frame in Remotion with synced neural voiceover.",
+      "highlightWord": "Remotion"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+name: Render Cloud Videos (Remotion + Three.js)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps (FFmpeg, espeak-ng, Chromium libs)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg espeak-ng unzip
+
+      - name: Install Node dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Ensure Remotion headless Chromium
+        run: npx remotion browser ensure
+
+      - name: Fetch real rigged VRM anime character & VRMA motion clip
+        run: npm run fetch-samples
+
+      - name: Generate neural TTS narration & editorial visuals
+        run: |
+          pip install --quiet edge-tts pillow
+          python3 scripts/prepare-media.py
+
+      - name: Run Rhubarb Lip Sync on anime voiceover
+        run: |
+          curl -sSL -o /tmp/rhubarb.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip
+          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
+          /tmp/rhubarb/Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb -r phonetic -f json -o src/scenes/lipsync-sample.json public/audio/narration_speech.wav
+          head -n 25 src/scenes/lipsync-sample.json
+
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+
+      - name: Render AnimeVrmReel (1080x1920 H.264 MP4)
+        run: |
+          mkdir -p out
+          npm run render:anime
+
+      - name: Render GeoCityReel (1080x1920 H.264 MP4)
+        run: npm run render:geo
+
+      - name: Verify rendered MP4 files
+        run: |
+          ls -lh out/
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name out/anime-reel.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name out/geo-city-reel.mp4
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-videos
+          path: out/*.mp4
+
+      - name: Publish MP4 videos to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="videos-latest"
+          gh release delete "$TAG" --yes || true
+          git tag -f "$TAG"
+          git push -f origin "$TAG"
+          gh release create "$TAG" out/anime-reel.mp4 out/geo-city-reel.mp4 \
+            --title "Forge Video Studio — Latest Rendered MP4 Reels" \
+            --notes "Rendered automatically via Three.js + Remotion + VRM + Rhubarb Lip Sync + Neural TTS on GitHub Actions." \
+            --latest

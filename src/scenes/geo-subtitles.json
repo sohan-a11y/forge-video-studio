@@ -1,0 +1,15 @@
+[
+  {
+    "startFrame": 12,
+    "endFrame": 72,
+    "text": "Shibuya is one of the busiest",
+    "words": [
+      { "text": "Shibuya", "startFrame": 12, "endFrame": 24 },
+      { "text": "is", "startFrame": 24, "endFrame": 30 },
+      { "text": "one", "startFrame": 30, "endFrame": 38 },
+      { "text": "of", "startFrame": 38, "endFrame": 44 },
+      { "text": "the", "startFrame": 44, "endFrame": 50 },
+      { "text": "busiest", "startFrame": 50, "endFrame": 70 }
+    ]
+  }
+]

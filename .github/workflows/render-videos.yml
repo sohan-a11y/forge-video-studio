@@ -1,9 +1,14 @@
-name: Render Cloud Videos (Remotion + Three.js)
+name: Render Cloud Videos (Swarm Geospatial Studio v2)
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      also_render_anime:
+        description: "Also render AnimeVrmReel"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -26,10 +31,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install system deps (FFmpeg, espeak-ng, Chromium libs)
+      - name: Install system deps (FFmpeg, Chromium libs)
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg espeak-ng unzip
+          sudo apt-get install -y ffmpeg unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg unzip
 
       - name: Install Node dependencies
         run: npm install --legacy-peer-deps
@@ -37,47 +42,39 @@ jobs:
       - name: Ensure Remotion headless Chromium
         run: npx remotion browser ensure
 
-      - name: Fetch real rigged VRM anime character & VRMA motion clip
-        run: npm run fetch-samples
+      - name: Install Python GIS & Audio dependencies
+        run: pip install --quiet numpy pillow edge-tts
 
-      - name: Generate neural TTS narration & editorial visuals
-        run: |
-          pip install --quiet edge-tts pillow
-          python3 scripts/prepare-media.py
+      - name: "[Agent 1 & 2] Fetch Real Shibuya GIS (GSI Japan DEM + OSM 3D Buildings/Rail + Wikimedia Photos)"
+        run: python3 scripts/fetch-shibuya-gis.py
 
-      - name: Run Rhubarb Lip Sync on anime voiceover
-        run: |
-          curl -sSL -o /tmp/rhubarb.zip https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip
-          unzip -q /tmp/rhubarb.zip -d /tmp/rhubarb
-          /tmp/rhubarb/Rhubarb-Lip-Sync-1.14.0-Linux/rhubarb -r phonetic -f json -o src/scenes/lipsync-sample.json public/audio/narration_speech.wav
+      - name: "[Agent 3] Generate Word-Synced Neural Narration & Broadcast Vox-Style Score"
+        run: python3 scripts/build-audio-and-subtitles.py
 
-      - name: Typecheck TypeScript
+      - name: "[Agent 4 & 5] Typecheck TypeScript"
         run: npm run typecheck
 
-      - name: Render AnimeVrmReel (1080x1920 H.264 MP4)
+      - name: "[Agent 4 & 5] Render Broadcast GeoCityReel v2 (1080x1920, 28s, H.264 MP4)"
         run: |
           mkdir -p out
           set -o pipefail
-          npm run render:anime 2>&1 | tee out/anime.log
-
-      - name: Render GeoCityReel (1080x1920 H.264 MP4)
-        run: |
-          set -o pipefail
           npm run render:geo 2>&1 | tee out/geo.log
 
-      - name: Verify rendered MP4 files
+      - name: "[Agent 6] Generate 9-Frame Visual QA Contact Sheet & Verify MP4"
         run: |
+          python3 scripts/generate-qa-sheet.py
           ls -lh out/
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name out/anime-reel.mp4
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name out/geo-city-reel.mp4
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,codec_name out/geo-city-reel.mp4
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: rendered-videos
-          path: out/*.mp4
+          name: shibuya-documentary-v2
+          path: |
+            out/geo-city-reel.mp4
+            out/qa-contact-sheet.png
 
-      - name: Publish MP4 videos to GitHub Release (latest)
+      - name: Publish Broadcast MP4 & QA Sheet to GitHub Release (videos-latest)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -85,9 +82,9 @@ jobs:
           gh release delete "$TAG" --yes || true
           git tag -f "$TAG"
           git push -f origin "$TAG"
-          gh release create "$TAG" out/anime-reel.mp4 out/geo-city-reel.mp4 \
-            --title "Forge Video Studio — Latest Rendered MP4 Reels" \
-            --notes "Rendered automatically via Three.js + Remotion + VRM + Rhubarb Lip Sync + Neural TTS on GitHub Actions." \
+          gh release create "$TAG" out/geo-city-reel.mp4 out/qa-contact-sheet.png \
+            --title "Shibuya: The Upside-Down Subway (Swarm v2 — Real OSM + GSI DEM + Editorial)" \
+            --notes "Rendered via 6-Agent Swarm pipeline: Real GSI Japan DEM valley terrain + Real OpenStreetMap 3D buildings/rail/roads + Wikimedia architectural photography + word-synced Neural TTS + procedural Vox-style documentary score + 9-frame Visual QA contact sheet." \
             --latest
 
       - name: Report telemetry to Gemini Forge MCP Hub
@@ -99,21 +96,29 @@ jobs:
               if not os.path.exists(p): return ""
               with open(p, "r", errors="replace") as f:
                   return "".join(f.readlines()[-60:])
+          gis_meta = {}
+          if os.path.exists("public/data/shibuya-gis.json"):
+              with open("public/data/shibuya-gis.json") as f:
+                  gis_meta = json.load(f).get("meta", {})
           payload = {
               "run_id": os.environ.get("GITHUB_RUN_ID"),
               "status": "${{ job.status }}",
-              "anime_exists": os.path.exists("out/anime-reel.mp4"),
-              "anime_bytes": os.path.getsize("out/anime-reel.mp4") if os.path.exists("out/anime-reel.mp4") else 0,
+              "version": "swarm-v2-shibuya-doc",
+              "gis_meta": gis_meta,
               "geo_exists": os.path.exists("out/geo-city-reel.mp4"),
               "geo_bytes": os.path.getsize("out/geo-city-reel.mp4") if os.path.exists("out/geo-city-reel.mp4") else 0,
-              "anime_log_tail": tail("out/anime.log")[-3500:],
+              "qa_sheet_exists": os.path.exists("out/qa-contact-sheet.png"),
               "geo_log_tail": tail("out/geo.log")[-3500:],
           }
-          req = urllib.request.Request(
-              "https://gemini-forge-mcp.kalyaankummer.workers.dev/api/forge-video-logs",
-              data=json.dumps(payload).encode("utf-8"),
-              headers={"Content-Type": "application/json"},
-              method="POST",
-          )
-          urllib.request.urlopen(req, timeout=15).read()
+          try:
+              req = urllib.request.Request(
+                  "https://gemini-forge-mcp.kalyaankummer.workers.dev/api/forge-video-logs",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json", "User-Agent": "ForgeVideoStudio/2.0"},
+                  method="POST",
+              )
+              urllib.request.urlopen(req, timeout=15).read()
+              print("Telemetry delivered to Gemini Forge Hub.")
+          except Exception as exc:
+              print(f"Non-fatal telemetry warning: {exc}")
           PY
